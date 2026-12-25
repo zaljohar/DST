@@ -1,0 +1,781 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,amssymb,mathtools,tikz}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\DST}{\mathsf{DST}}
+\newcommand{\ZF}{\mathsf{ZF}}
+\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\Trans}{\operatorname{Trans}}
+\newcommand{\Ext}{\operatorname{Ext}}
+\newcommand{\PM}{\mathcal P^{M}}
+\newcommand{\D}{\mathrel{D}}
+\newcommand{\E}{\mathrel{E}}
+\newcommand{\Ez}{\mathrel{E_0}}
+\newcommand{\ins}{\mathrel{\in_*}}
+\newcommand{\reach}{\rightsquigarrow}
+\newcommand{\B}{\beta}
+
+\title{Disguised Set Theory}
+\author{Zuhair Al-Johar}
+\date{25 December 2026}
+
+\begin{document}
+
+\begin{abstract}
+Disguised Set Theory ($\DST$) is a theory in the first-order language of
+set theory. Its comprehension schema is unrestricted, except that the
+defining formula may refer to membership only through a derived relation
+$E$, which holds between $y$ and $x$ when $y\in x$ and $x$ is not a
+descendant of $y$. The remaining axioms are Extensionality, the existence of
+transitive supersets, and an induction schema for descendancy. We prove in
+$\ZF$ that $\DST$ is consistent. The model is built inside a countable
+nonstandard elementary extension of the hereditarily finite sets. Its
+universe is a set that the extension regards as finite, and membership is
+defined externally so that every internal subset of the universe is the
+extension of exactly one element. It follows that $\DST$ does not interpret
+$\ZF$, unless $\ZF$ is inconsistent. We also study axioms of infinity. The
+axiom of Infinity of $\ZF$ holds in the model, while the existence of a least
+inductive set fails there. The existence of an infinite set in Dedekind's
+sense, read through $E$, is independent of $\DST$; adding it gives a theory
+equiconsistent with fourth-order arithmetic, and adding it at every depth
+gives one equiconsistent with simple type theory with Infinity.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Naive comprehension fails because the formula $y\notin y$ defines no set.
+Familiar repairs restrict the formulas allowed in comprehension by their
+syntax, as in Quine's $\mathsf{NF}$ \cite{quine}, or restrict the sets from
+which members may be drawn, as in Zermelo's Separation. The theory studied
+here does neither. Any formula is allowed, with parameters and arbitrary
+quantification over the universe, but it must speak about a \emph{disguised}
+membership relation $E$ in place of $\in$.
+
+The relation $E$ is obtained from $\in$ by deleting each instance $y\in x$
+that lies on a membership cycle. Comprehension determines the \emph{true}
+members of the set it produces, while its defining formula sees only the
+disguised ones. Russell's formula then becomes harmless: $\neg(y\E y)$ is
+true of everything, and it defines the universal set.
+
+Our main result is the following.
+
+\begin{theorem}\label{thm:main}
+$\ZF\vdash\Con(\DST)$.
+\end{theorem}
+
+This improves the relative statement $\Con(\ZF)\Rightarrow\Con(\DST)$, which
+the same construction yields when it is carried out in a nonstandard model of
+$\ZF$. The idea is to fix a structure $(X,E_0)$ internal to a nonstandard
+model $M$, so that every $E_0$-definable subset of $X$ is internal. Working
+outside $M$, where everything is countable, we match the elements of $X$ with
+the internal subsets of $X$, using membership cycles to absorb the
+discrepancy. The cycles are arranged so that the disguised membership of the
+resulting structure is exactly $E_0$.
+
+Section~\ref{sec:theory} states the axioms and some elementary consequences.
+Sections~\ref{sec:background}--\ref{sec:verify} construct the model and
+verify the axioms. Section~\ref{sec:types} shows that $\DST$ contains a
+built-in type structure, Section~\ref{sec:infinity} treats axioms of infinity,
+and Section~\ref{sec:remarks} collects remarks on strength and explains why
+the main features of the construction are needed. Section~\ref{sec:lean} describes a
+formal verification in Lean.
+
+\section{The theory}\label{sec:theory}
+
+The language is that of first-order logic with equality and one binary
+predicate $\in$. We write $x\subseteq y$ for $\forall z\,(z\in x\to z\in y)$
+and
+\[
+  \Trans(t)\;:\Longleftrightarrow\;
+  \forall u\,\forall v\,\bigl((u\in v\wedge v\in t)\to u\in t\bigr).
+\]
+
+\begin{definition}
+We say that $y$ is a \emph{descendant} of $x$, written $y\D x$, when $y$
+belongs to every transitive set that includes $x$:
+\[
+  y\D x\;:\Longleftrightarrow\;
+  \forall t\,\bigl((\Trans(t)\wedge x\subseteq t)\to y\in t\bigr).
+\]
+\emph{Disguised membership} is the relation
+\[
+  y\E x\;:\Longleftrightarrow\; y\in x\,\wedge\,\neg(x\D y).
+\]
+\end{definition}
+
+Both relations are abbreviations; the only primitives are $\in$ and $=$.
+
+\begin{definition}
+$\DST$ has the following axioms.
+\begin{enumerate}
+\item[\textbf{I.}] \emph{Extensionality.}
+  $\forall x\,\forall y\,\bigl(\forall z\,(z\in x\leftrightarrow z\in y)\to x=y\bigr)$.
+\item[\textbf{II.}] \emph{Transitive covering.}
+  $\forall x\,\exists t\,\bigl(\Trans(t)\wedge x\subseteq t\bigr)$.
+\item[\textbf{III.}] \emph{Disguised comprehension.} For each formula
+  $\varphi(y,\vec p)$ built from $=$ and $E$ only, in which $x$ does not occur,
+  \[
+    \forall\vec p\,\exists x\,\forall y\,\bigl(y\in x\leftrightarrow\varphi(y,\vec p)\bigr).
+  \]
+\item[\textbf{IV.}] \emph{Descendancy induction.} For each formula
+  $\varphi(v,\vec p)$ of the full language,
+  \[
+    \forall\vec p\,\forall x\,\Bigl[\varphi(x,\vec p)\wedge
+    \forall u\,\forall v\,\bigl((\varphi(u,\vec p)\wedge v\in u)\to\varphi(v,\vec p)\bigr)
+    \;\to\;\forall z\,\bigl(z\D x\to\varphi(z,\vec p)\bigr)\Bigr].
+  \]
+\end{enumerate}
+\end{definition}
+
+Axiom II makes descendancy meaningful: if no transitive set included $x$, then
+everything would vacuously be a descendant of $x$.
+
+\begin{proposition}\label{prop:basic}
+Axioms I--III prove the following.
+\begin{enumerate}
+\item If $y\in x$ then $y\D x$; and if $x\D y$ and $y\D z$ then $x\D z$.
+\item $E$ has no finite cycles. In particular $\neg(y\E y)$ for all $y$.
+\item There is a set $V$ of all sets, and $V=\{y:\neg(y\E y)\}$. Moreover
+  $\neg(V\E x)$ for every $x$.
+\item There is no formula $\psi(y)$ built from $=$ and $E$ only, even with
+  parameters, such that $\forall y\,(\psi(y)\leftrightarrow y\in y)$. In
+  particular $\in$ is not definable from $=$ and $E$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) If $y\in x$ and $x\subseteq t$ then $y\in t$. For transitivity, let $t$ be
+transitive with $z\subseteq t$. Then $y\in t$, hence $y\subseteq t$ as $t$ is
+transitive, hence $x\in t$.
+
+(2) Suppose $y_1\E y_2\E\cdots\E y_n\E y_1$, where $n\ge1$. If $n=1$, then
+$y_1\in y_1$, so $y_1\D y_1$ by (1), contradicting $y_1\E y_1$. If $n>1$, then
+$y_2\in\cdots\in y_n\in y_1$, so $y_2\D y_1$ by (1), contradicting
+$y_1\E y_2$.
+
+(3) Comprehension for $y=y$ gives $V$, and the equality follows from (2) and
+Extensionality. If $V\in x$, then $x\in V$ gives $x\D V$, so $\neg(V\E x)$.
+
+(4) Otherwise comprehension for $\neg\psi(y)$ gives a set $r$ with
+$y\in r\leftrightarrow y\notin y$ for all $y$, and $y=r$ is contradictory.
+\end{proof}
+
+Part (4) shows how the paradox is avoided. Russell's argument survives as a
+proof that self-membership cannot be expressed in the disguised language.
+
+\section{The background model}\label{sec:background}
+
+We work in $\ZF$. Let $V_\omega$ be the set of hereditarily finite sets.
+It is countable, so its complete theory in the language with a constant for
+each element is a theory in a countable language. Add a new constant $c$ and
+the sentences ``$c$ is a natural number'' and $c>n$ for each $n\in\omega$. By
+compactness and the L\"owenheim--Skolem theorem, neither of which needs choice
+for countable languages, there is a countable model
+\[
+  M\succ (V_\omega,\in)
+\]
+with a natural number $N$ above every standard one. See \cite{kaye} for the
+analogous models of arithmetic and \cite{kayewong} for the correspondence with
+finite set theory.
+
+An element $a$ of $M$ is identified with the collection $\{m\in M: m\in^M a\}$.
+A collection of this form is called \emph{internal}. Subsets of $M$ and
+functions on them that are not assumed internal are called \emph{external}.
+We use these facts about $M$.
+
+\begin{enumerate}
+\item[(M1)] Every internal set is externally countable, and the collection
+  $\PM(a)$ of internal subsets of an internal set $a$ is countable and is itself
+  internal.
+\item[(M2)] If $a$ is internal, any subset of $a$ that is first-order definable
+  in $M$ with parameters is internal, and any function on $a$ that is so
+  definable is internal.
+\item[(M3)] Every nonempty internal set of natural numbers of $M$ that is
+  bounded in $M$ has a greatest element.
+\item[(M4)] If $K$ is a nonstandard natural number of $M$, then
+  $\{k:k<K\}$ is externally infinite.
+\end{enumerate}
+
+(M1) holds because $M$ is countable and satisfies Power Set. (M2) and (M3)
+hold because $V_\omega$ satisfies Separation, Replacement and the least number
+principle. (M4) holds because the set contains every standard number.
+
+Fix once and for all an external enumeration of $M$ in order type $\omega$. All
+external choices below take the first suitable element of this enumeration, so
+the axiom of choice is not used.
+
+\section{The hierarchy}
+
+Fix nonstandard natural numbers $N$ and $K$ of $M$; they may be equal. By
+recursion inside $M$, for $i\le N$, let
+\[
+  L_i=\bigcup_{j<i}U_j,\qquad
+  U_i=\{\langle i,A,k\rangle : A\subseteq L_i,\ k<K\},\qquad
+  X=\bigcup_{i\le N}U_i .
+\]
+Here $A$ ranges over internal subsets. The set $X$ is internal; indeed $M$
+believes that $X$ is finite. For $x=\langle i,A,k\rangle$ we call $i$ the
+\emph{level} of $x$ and write $A_x=A$. Define
+\[
+  y\Ez x\;:\Longleftrightarrow\; y\in^M A_x .
+\]
+The relation $E_0$ is internal, and $y\Ez x$ implies that $y$ has strictly
+lower level than $x$.
+
+\subsection*{Pure and cyclic elements}
+For standard $n$ define
+\[
+  P_0=\{\langle 0,\varnothing,0\rangle\},\qquad
+  P_{n+1}=\{\langle n+1,A,0\rangle : A\subseteq L_{n+1},\ A\cap P_n\neq\varnothing\},
+\]
+and put $P_i=\varnothing$ for nonstandard $i\le N$. Let $C_i=U_i\setminus P_i$.
+Elements of $P_i$ are called \emph{pure}, those of $C_i$ \emph{cyclic}. By
+external induction on $n$, and trivially for nonstandard $i$, each single $P_i$
+and $C_i$ is internal. The sequence $i\mapsto P_i$ is \emph{not} internal, since
+it would define the standard cut.
+
+For $A\subseteq L_i$ internal, the \emph{fibre}
+$F_{i,A}=\{x\in C_i: A_x=A\}$ contains $\langle i,A,k\rangle$ for every $k$ with
+$0<k<K$. By (M4) and (M1), it is countably infinite.
+
+\section{The assignment lemma}
+
+\begin{lemma}\label{lem:assign}
+For each $i\le N$ there is an external function $\B_i$ from $C_i$ to nonempty
+internal subsets of $C_i$ with the following properties.
+\begin{enumerate}
+\item The map $x\mapsto(A_x,\B_i(x))$ is a bijection from $C_i$ onto
+  $\PM(L_i)\times(\PM(C_i)\setminus\{\varnothing\})$.
+\item For all $x,y\in C_i$ there are $m\ge1$ and $x=x_0,x_1,\dots,x_m=y$ in $C_i$
+  with $x_{j+1}\in\B_i(x_j)$ for all $j<m$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $h$ be the first element of $C_i$ in the fixed enumeration, and let
+$\mathcal H$ be the collection of internal subsets of $C_i$ containing $h$. It is
+infinite, since it contains $\{h,c\}$ for each $c\in C_i$. Call $(A,B)$ a
+\emph{pair} if $A\in\PM(L_i)$ and $\varnothing\ne B\in\PM(C_i)$. Both $C_i$ and the
+collection of pairs are countable; enumerate them as $(c_s)_{s<\omega}$ and
+$((A_s,B_s))_{s<\omega}$.
+
+We build a chain of finite partial functions $\B$, starting from
+$\B(h)=C_i$, and maintain two conditions:
+\begin{enumerate}
+\item[(a)] $x\mapsto(A_x,\B(x))$ is injective on $\operatorname{dom}\B$;
+\item[(b)] from each $x\in\operatorname{dom}\B$ there is a finite path to $h$,
+  possibly of length $0$, each step going from some $u\in\operatorname{dom}\B$ to
+  an element of $\B(u)$.
+\end{enumerate}
+We say that $(A,B)$ is \emph{realized} if it equals $(A_x,\B(x))$ for some
+$x\in\operatorname{dom}\B$.
+
+\emph{Elements.} At stage $2s$, if $c_s\notin\operatorname{dom}\B$, let
+$\B(c_s)$ be a member $B'$ of $\mathcal H$ for which $(A_{c_s},B')$ is not yet
+realized. One exists because $\mathcal H$ is infinite and only finitely many pairs
+are realized. Condition (b) holds because $h\in B'$.
+
+\emph{Pairs.} At stage $2s+1$, suppose $(A,B)=(A_s,B_s)$ is not realized. Choose
+$b\in B$. If $b\notin\operatorname{dom}\B$, first let $\B(b)$ be a member $B'$ of
+$\mathcal H$ for which $(A_b,B')$ is not realized and differs from $(A,B)$. Now
+$b\in\operatorname{dom}\B$ and $(A,B)$ is still not realized. Choose
+$x\in F_{i,A}\setminus\operatorname{dom}\B$, which is possible because the fibre is
+infinite, and let $\B(x)=B$. Condition (b) holds for $x$: step from $x$ to
+$b\in\B(x)$ and continue along the path from $b$ to $h$.
+
+Let $\B_i$ be the union of the chain. It is total on $C_i$ by the element stages.
+The map in (1) is injective by (a) and surjective by the pair stages. For (2),
+follow a path from $x$ to $h$ and then step from $h$ to $y\in C_i=\B_i(h)$.
+\end{proof}
+
+\section{Membership in the model}
+
+Define the external membership relation on $X$ by $y\ins x\Leftrightarrow
+y\in\Ext(x)$, where
+\[
+  \Ext(x)=
+  \begin{cases}
+    A_x & \text{if $x$ is pure},\\
+    A_x\cup\B_i(x) & \text{if $x\in C_i$}.
+  \end{cases}
+\]
+Every $\Ext(x)$ is internal, although the map $x\mapsto\Ext(x)$ is not.
+A member of $x$ never has higher level than $x$, and it has the same level only
+when both are cyclic. See Figure~\ref{fig:model}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>={Stealth[length=2mm]},
+  cyc/.style={circle,draw,fill=black!12,minimum size=6.5mm,inner sep=0pt,font=\small},
+  pure/.style={circle,draw,thick,fill=white,minimum size=6.5mm,inner sep=0pt,font=\small}]
+  \draw[rounded corners,densely dashed] (-0.7,1.35) rectangle (5.3,3.75);
+  \node[anchor=west] at (5.4,2.55) {$C_i$};
+  \node[cyc] (h) at (2.3,3.2) {$h$};
+  \node[cyc] (a) at (0.1,1.95) {$a$};
+  \node[cyc] (b) at (4.5,1.95) {$b$};
+  \draw[->,densely dashed] (h) to[bend left=12] (a);
+  \draw[->,densely dashed] (a) to[bend left=12] (h);
+  \draw[->,densely dashed] (h) to[bend left=12] (b);
+  \draw[->,densely dashed] (b) to[bend left=12] (h);
+  \draw[->,densely dashed] (h) to[loop above,looseness=6] (h);
+  \draw[rounded corners] (-0.7,-0.5) rectangle (5.3,0.5);
+  \node[anchor=west] at (5.4,0) {$L_i$};
+  \node[cyc] (u) at (0.1,0) {$u$};
+  \node[pure] (v) at (4.5,0) {$v$};
+  \draw[->,thick] (a) -- (u);
+  \draw[->,thick] (b) -- (v);
+  \draw[->,thick] (b) -- (u);
+\end{tikzpicture}
+\caption{Arrows run from sets to their members. Dashed arrows stay inside $C_i$,
+lie on cycles, and are hidden from $E$. Solid arrows go to lower levels and are
+exactly the instances of $E$. Shaded elements are cyclic; $v$ is pure.}
+\label{fig:model}
+\end{figure}
+
+\begin{lemma}[Representation]\label{lem:rep}
+The map $x\mapsto\Ext(x)$ is a bijection from $X$ onto $\PM(X)$.
+\end{lemma}
+
+\begin{proof}
+\emph{Reading off the type of $x$.} Let $S=\Ext(x)$. If $x\in P_0$ then
+$S=\varnothing$. In every other case $S\ne\varnothing$, and by (M3) there is a
+greatest level $r$ with $S\cap U_r\neq\varnothing$.
+\begin{itemize}
+\item If $x\in P_{n+1}$, then $S=A_x\subseteq L_{n+1}$ meets $P_n$. So $r=n$,
+  $S\cap P_r\ne\varnothing$, and $x=\langle r+1,S,0\rangle$.
+\item If $x\in C_i$, then $S\cap U_i=\B_i(x)$ is a nonempty subset of $C_i$. So
+  $r=i$, $S\cap P_r=\varnothing$, $A_x=S\cap L_r$ and $\B_r(x)=S\cap C_r$.
+\end{itemize}
+
+\emph{Injectivity.} The set $S$ determines which case applies. In the first two
+cases it determines $x$ outright, and in the third it determines
+$(A_x,\B_r(x))$, hence $x$ by Lemma~\ref{lem:assign}(1).
+
+\emph{Surjectivity.} Let $S\subseteq X$ be internal. If $S=\varnothing$, then
+$S=\Ext(\langle0,\varnothing,0\rangle)$. Otherwise let $r$ be its greatest occupied
+level. If $S\cap P_r\ne\varnothing$, then $r$ is standard, so $r+1\le N$, and
+$\langle r+1,S,0\rangle$ is a pure element with extension $S$. If
+$S\cap P_r=\varnothing$, then $S\cap C_r\neq\varnothing$, and
+Lemma~\ref{lem:assign}(1) gives $x\in C_r$ with $A_x=S\cap L_r$ and
+$\B_r(x)=S\cap C_r$, so $\Ext(x)=S$.
+\end{proof}
+
+There is no conflict with Cantor's theorem: the bijection is external, and
+$\PM(X)$ contains only the internal subsets of $X$.
+
+\section{Descendancy in the model}
+
+Write $x\reach y$ if there are $m\ge1$ and $x=x_0,\dots,x_m=y$ with
+$x_{j+1}\ins x_j$ for all $j<m$, where $m$ is a standard natural number. Let
+$T_x=\{y\in X: x\reach y\}$.
+
+\begin{lemma}\label{lem:tc}
+$T_x$ is internal for every $x\in X$. If $x\in C_i$, then $T_x=L_i\cup C_i$.
+\end{lemma}
+
+\begin{proof}
+Let $x\in C_i$. By Lemma~\ref{lem:assign}(2), $C_i\subseteq T_x$. If $y\in L_i$,
+then Lemma~\ref{lem:assign}(1) gives $z\in C_i$ with $A_z=\{y\}$, and
+$x\reach z$ with $y\ins z$, so $y\in T_x$. Conversely,
+$\Ext(x)\subseteq L_i\cup C_i$, and $L_i\cup C_i$ is closed under passing to members:
+members of elements of $C_i$ lie in $L_i\cup C_i$, and members of an element of level
+$j<i$ have level at most $j$. So $T_x=L_i\cup C_i$, which is internal.
+
+Pure elements have standard level. We show by external induction on standard $n$
+that the function $\tau_n\colon L_n\to\PM(X)$, $\tau_n(x)=T_x$, is internal.
+This is trivial for $n=0$. Given $\tau_n$, extend it to $L_{n+1}=L_n\cup U_n$ by
+\[
+  \tau_{n+1}(x)=
+  \begin{cases}
+  L_n\cup C_n & \text{if } x\in C_n,\\
+  A_x\cup\bigcup_{y\in A_x}\tau_n(y) & \text{if } x\in P_n .
+  \end{cases}
+\]
+The first clause is correct by the previous paragraph, and the second because
+$\Ext(x)=A_x\subseteq L_n$ for pure $x$ of level $n$. The definition uses only the
+internal parameters $\tau_n,L_n,C_n,P_n$, so $\tau_{n+1}$ is internal by (M2).
+\end{proof}
+
+\begin{lemma}\label{lem:D}
+In $(X,\ins)$, for all $x,y\in X$: $y\D x$ if and only if $x\reach y$.
+\end{lemma}
+
+\begin{proof}
+By Lemmas~\ref{lem:rep} and~\ref{lem:tc} there is $t_x\in X$ with
+$\Ext(t_x)=T_x$. It is transitive in $(X,\ins)$ and $\Ext(x)\subseteq\Ext(t_x)$.
+So $y\D x$ implies $y\ins t_x$, that is, $x\reach y$. Conversely, if $t$ is
+transitive in $(X,\ins)$ and $\Ext(x)\subseteq\Ext(t)$, then induction along a path
+shows that every $y$ with $x\reach y$ satisfies $y\ins t$.
+\end{proof}
+
+\begin{lemma}\label{lem:E}
+The disguised membership relation of $(X,\ins)$ is $E_0$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:D}, $y\E x$ holds in $(X,\ins)$ if and only if $y\ins x$ and
+not $y\reach x$. Let $y\ins x$. If $y\in A_x$, then $y$ has lower level than $x$.
+Paths never go up in level, so $y\not\reach x$ and $y\E x$. Otherwise
+$x\in C_i$ and $y\in\B_i(x)\subseteq C_i$ for some $i$, so $y\reach x$ by
+Lemma~\ref{lem:assign}(2) and $\neg(y\E x)$. Hence
+$y\E x\Leftrightarrow y\in A_x\Leftrightarrow y\Ez x$.
+\end{proof}
+
+\section{Verification of the axioms}\label{sec:verify}
+
+\begin{theorem}\label{thm:model}
+$(X,\ins)\models\DST$.
+\end{theorem}
+
+\begin{proof}
+\emph{Extensionality} is the injectivity in Lemma~\ref{lem:rep}.
+
+\emph{Transitive covering.} The element $t_x$ from the proof of Lemma~\ref{lem:D}
+is transitive and includes $x$.
+
+\emph{Disguised comprehension.} Let $\varphi(y,\vec p)$ be built from $=$ and $E$,
+and let $\vec p\in X$. By Lemma~\ref{lem:E}, the set it defines in $(X,\ins)$ is
+\[
+  S=\{y\in X:(X,E_0)\models\varphi(y,\vec p)\}.
+\]
+Since $X$ and $E_0$ are internal, relativizing the quantifiers of $\varphi$ to $X$
+gives a first-order definition of $S$ in $M$ with parameters. So $S$ is internal by
+(M2), and Lemma~\ref{lem:rep} gives $x\in X$ with $\Ext(x)=S$.
+
+\emph{Descendancy induction.} Let $\varphi$ be any formula of the full language,
+let $\varphi(x,\vec p)$ hold, and let $\varphi(\cdot,\vec p)$ be preserved from sets to
+their members. If $z\D x$, then Lemma~\ref{lem:D} gives a path
+$x=x_0,\dots,x_m=z$ of standard finite length with $x_{j+1}\ins x_j$. By ordinary
+induction on $j$, each $\varphi(x_j,\vec p)$ holds, so $\varphi(z,\vec p)$ holds.
+\end{proof}
+
+The construction was carried out in $\ZF$ with no additional assumption, and a
+theory with a model is consistent. This proves Theorem~\ref{thm:main}.
+
+\section{The type structure inside \texorpdfstring{$\DST$}{DST}}\label{sec:types}
+
+We work in Axioms I--III. Let $V_0=V$, the set of all sets, and for each standard
+$i$ let
+\[
+  V_{i+1}=\{y: y\E V_i\}.
+\]
+Each $V_{i}$ is given by comprehension. Disguised comprehension controls only the
+true members of the set it produces. The next lemma says that disguised members can
+also be controlled, at the cost of one step in the sequence $V_i$.
+
+\begin{lemma}\label{lem:Vi}
+For each standard $i$: $V_i$ is transitive, $V_i\in V_i$, and
+$V_{i+1}=\{y:\neg(V_i\D y)\}\subseteq V_i$. Moreover $V_i\notin V_{i+1}$.
+\end{lemma}
+
+\begin{proof}
+For $i=0$ the first two claims are clear. Suppose $V_i$ is transitive and
+$V_i\in V_i$. By definition $V_{i+1}=\{y\in V_i:\neg(V_i\D y)\}$, and
+$V_i\D V_i$, so $V_i\notin V_{i+1}$. If $y\in V_{i+1}$ and $z\in y$, then
+$z\in V_i$, and $V_i\D z$ would give $V_i\D y$; so $z\in V_{i+1}$, and
+$V_{i+1}$ is transitive. As $V_{i+1}$ is a transitive set that includes itself
+and omits $V_i$, we have $\neg(V_i\D V_{i+1})$.
+
+It remains to see that $\neg(V_i\D y)$ implies $y\in V_i$; then in particular
+$V_{i+1}\in V_i$, so $V_{i+1}\in V_{i+1}$. This is trivial for $i=0$. For $i=j+1$,
+suppose $y\notin V_{j+1}$. By the equality for $j$, $V_j\D y$. Since
+$V_{j+1}\in V_j$, we get $V_{j+1}\D V_j\D y$.
+\end{proof}
+
+\begin{lemma}[Disguised representation]\label{lem:key}
+Let $i$ be standard and let $S\subseteq V_{i+1}$ be a set. Then there is a set $S'\in V_i$ such
+that $\forall y\,(y\E S'\leftrightarrow y\in S)$, provided $S$ is given by an
+instance of comprehension.
+\end{lemma}
+
+\begin{proof}
+If $S=\{y:\varphi(y,\vec p)\}$ with $\varphi$ built from $=$ and $E$, then
+$S'=\{y:\varphi(y,\vec p)\vee y=V_i\}$ exists. First, $S'\in V_i$. For $i=0$ this is
+trivial. For $i=j+1$, the set $V_{j+1}$ is transitive, includes $S'$ and omits $V_j$,
+so $\neg(V_j\D S')$ and $S'\in V_{j+1}$ by Lemma~\ref{lem:Vi}.
+
+Hence $S'\D V_i$, and $\neg(V_i\E S')$. Now let $y\in S$. If $S'\D y$, then
+$V_i\in S'$ gives $V_i\D S'\D y$, contradicting $y\in V_{i+1}$. So $y\E S'$.
+\end{proof}
+
+Thus $V_i$ contains a representative, with respect to $E$, for every subset of
+$V_{i+1}$ definable by an $E$-formula, and the formula may quantify over the whole
+universe. Reading $V_n,V_{n-1},\dots,V_0$ upwards gives a finite type structure.
+
+\begin{proposition}\label{prop:tst}
+For each standard $n$, $\DST$ interprets simple type theory with types
+$0,\dots,n$, without an axiom of infinity, where type $0$ is $V_n$.
+\end{proposition}
+
+\begin{proof}
+Objects of type $0$ are the elements of $V_n$, with equality. Objects of type $j+1$ are
+the $x\in V_{n-j-1}$ whose $E$-members are all of type $j$ and form a class closed under
+the equality of type $j$. Two objects of type $j+1$ are declared equal if they have
+the same $E$-members. All these notions are expressed by $E$-formulas with the
+parameters $V_0,\dots,V_n$, Extensionality is built in, and Comprehension at type $j+1$
+is Lemma~\ref{lem:key} for $S\subseteq V_{n-j}$.
+\end{proof}
+
+\section{Axioms of infinity}\label{sec:infinity}
+
+\subsection*{The axiom of $\ZF$}
+Call a set \emph{inductive} if it contains $\varnothing$ and contains, with each
+element $y$, a set $y\cup\{y\}$ whose members are $y$ and the members of $y$. The
+$\ZF$ axiom of Infinity asserts that an inductive set exists.
+
+\begin{proposition}\label{prop:inf}
+In the model $(X,\ins)$ of Theorem~\ref{thm:model}, the universal set $V$ is inductive,
+but there is no least inductive set. So $\DST$ with the $\ZF$ axiom of Infinity is
+consistent, and it does not prove that $\omega$ exists.
+\end{proposition}
+
+\begin{proof}
+Each $\Ext(y)\cup\{y\}$ is internal, so $y\cup\{y\}$ exists by
+Lemma~\ref{lem:rep}, and $V$ is inductive. If $y$ is pure of level $n$, then
+$y\cup\{y\}$ is pure of level $n+1$. If $y\in C_i$ then $y\cup\{y\}\in C_i$.
+
+Suppose $w$ is a least inductive set, and let $r$ be a member of $w$ of greatest level. If
+$r$ were pure, $r\cup\{r\}$ would be a member of $w$ of higher level. So $r\in C_i$ for some
+$i$. Let $w'$ have the extension $\Ext(w)\setminus C_i$. Then $w'$ contains $\varnothing$, which is
+pure, and it is closed under successor, since the successor of an element outside $C_i$ is outside
+$C_i$. So $w'$ is inductive and does not include $w$, a contradiction.
+\end{proof}
+
+\subsection*{Dedekind infinity}
+Since $E$ has no cycles, ordinary set-theoretic notions make better sense when they are read
+through $E$. Say that $p$ \emph{codes} the pair $(a,b)$ if $p$ has $E$-members, each
+$E$-member of $p$ has as its $E$-members exactly $a$, or exactly $a$ and $b$, and both kinds
+occur. Codes are not unique, because $E$ is not extensional, but $p$ determines $(a,b)$.
+Let $\mathsf{Inf}_E$ be the statement that there are sets $a,f$ such that every $E$-member
+of $f$ codes a pair and the pairs coded by $E$-members of $f$ form the graph of an
+injection from the $E$-members of $a$ to a proper subclass of them.
+
+\begin{theorem}\label{thm:indep}
+$\ZF$ proves that $\DST+\mathsf{Inf}_E$ and $\DST+\neg\mathsf{Inf}_E$ are both consistent.
+\end{theorem}
+
+\begin{proof}
+In the model of Theorem~\ref{thm:model}, $M$ believes that $X$ is finite. By
+Lemma~\ref{lem:E}, a pair $a,f$ witnessing $\mathsf{Inf}_E$ would yield an internal
+injection from an internal subset of $X$ to a proper subset of itself, which is impossible. So
+$\mathsf{Inf}_E$ fails.
+
+For the other half, let $M$ be a countable model of the complete theory of
+$(V_{\omega+\omega},\in)$ with nonstandard natural numbers. Again $\ZF$ proves that one
+exists. Build the hierarchy with $N$ nonstandard, but let the labels range over all of
+$\omega^M$ instead of $\{k:k<K\}$. The hierarchy exists in $M$, because in $V_{\omega+\omega}$
+every hierarchy of finite length has rank below $\omega+\omega$. The model $M$ satisfies
+Separation and Power Set, every nonempty internal subset of $\{0,\dots,N\}$ has a greatest
+element, and all functions required to be internal are definable subsets of internal
+products. So (M1)--(M4) hold in the form used, and the proof of Theorem~\ref{thm:model} applies.
+
+In this model let $a=\langle1,U_0,1\rangle$, whose $E$-members are the elements of $U_0$.
+The shift $\langle0,\varnothing,k\rangle\mapsto\langle0,\varnothing,k+1\rangle$ is an
+internal injection of $U_0$ into itself that is not surjective. Codes for the singletons
+and pairs involved are found at level $1$, codes for the ordered pairs at level $2$, and an
+$f$ at level $3$ has exactly one code for each required pair as its $E$-members.
+\end{proof}
+
+\subsection*{Strength}
+Let $\mathsf Z_4$ be fourth-order arithmetic: natural numbers and three further types,
+with full comprehension at each of them.
+Consistency implications below are proved in a fixed theory much weaker than those
+compared; it suffices to have the $\omega$-jump of every set of natural numbers.
+
+\begin{theorem}\label{thm:z4}
+$\DST+\mathsf{Inf}_E$ is equiconsistent with $\mathsf Z_4$.
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound.} Let $a,f$ witness $\mathsf{Inf}_E$. If $x\E y$ and $y\in V_i$, then
+$x\in V_{i+1}$: otherwise $V_i\D x$ by Lemma~\ref{lem:Vi}, and $y\in V_i$ gives
+$y\D V_i\D x$, contradicting $x\E y$. Hence the $E$-members of $f$ are in
+$V_1$, their $E$-members are in $V_2$, and the $E$-members of $a$, being first
+components of coded pairs, are in $V_3$.
+
+Interpret types as in Proposition~\ref{prop:tst}, starting with the $E$-members
+of $a$ as type $0$. Types $1$, $2$, $3$ are found in $V_2$, $V_1$, $V_0$, and
+Lemma~\ref{lem:key} gives full comprehension for each. The injection coded by $f$ is available
+as a parameter. Fix $o\E a$ outside its range, and let the numbers be the elements
+that lie in every type $1$ object containing $o$ and closed under the injection. This gives
+zero, successor, and induction for all formulas. The order is definable using type
+$1$ objects. Doubling is definable with type $2$ objects: a finite partial doubling function is
+coded by a set of unordered pairs $\{m,m'\}$ with $m\le m'$. Therefore an ordered pair $(m,n)$ can be
+coded by the unordered pair $\{2m,2n+1\}$, triples can be coded similarly by three residue
+classes modulo $4$, and binary functions are type $2$ objects. So
+addition and multiplication are definable, and $\mathsf Z_4$ is interpreted.
+
+\emph{Upper bound.} Assume $\Con(\mathsf Z_4)$ and take a countable model $M$ of
+$\mathsf Z_4$ with a nonstandard number $N$. Build the hierarchy with levels $i\le N$ as
+follows. For $i<N-3$ use labels $k<K$ for a nonstandard $K$. These levels are finite in the sense of
+$M$, and their elements are coded by numbers. At levels $N-3,\dots,N$ use all numbers as
+labels. Then $L_{N-2}$ is coded by numbers, elements of level $N-2$ are coded by type $1$
+objects, those of level $N-1$ by type $2$ objects, and those of level $N$ by type $3$
+objects.
+
+Here $A$ ranges over subsets of $L_i$ belonging to $M$. For $i=N$ these are type $3$
+objects, for which $\mathsf Z_4$ has comprehension with quantifiers over all types. Call a
+subset of $X$ \emph{internal} if it is definable in $M$ with parameters. For subsets of
+$L_N$ this agrees with belonging to $M$. There are countably many internal
+sets, (M2) holds by definition, and (M3) is an instance of induction. These are the only facts used in
+the construction, so the proof of Theorem~\ref{thm:model} gives a model of
+$\DST$. The witness for $\mathsf{Inf}_E$ is as in Theorem~\ref{thm:indep},
+with levels $N-3,N-2,N-1,N$ in place of $0,1,2,3$.
+\end{proof}
+
+The number four reflects the use of Kuratowski pairs in $\mathsf{Inf}_E$, which places $a$
+three steps below $f$. The following schema does not depend on such choices.
+Let $\mathsf{Inf}_E^{\infty}$ consist of the statements, for each standard $n$, that
+$\mathsf{Inf}_E$ has witnesses $a,f\in V_n$.
+
+\begin{theorem}\label{thm:tst}
+$\DST+\mathsf{Inf}_E^\infty$ is equiconsistent with simple type theory with Infinity,
+and hence with Mac Lane set theory.
+\end{theorem}
+
+\begin{proof}
+For the lower bound, the argument for Theorem~\ref{thm:z4} with $a,f\in V_n$ provides
+$n+3$ types above an infinite type $0$. A proof of a
+contradiction in type theory uses finitely many types.
+
+For the upper bound, describe in a first-order language the
+hierarchy of length $N$ with labels in $\omega$, together with sorts for its iterated power sets
+$\mathcal P^k(X)$, $k$ standard, with comprehension, a greatest element for every nonempty
+set of levels, and the axioms $N>n$ for standard $n$. A finite part of this theory mentions finitely
+many power sets and is satisfied by a hierarchy of some standard length, which type theory with
+Infinity provides. By compactness there is a countable model with $N$ nonstandard, and the
+construction applies in it. Witnesses for $\mathsf{Inf}_E$ are found at levels at most
+$3$. Such elements belong to every $V_n$ with $n$ standard, since in the model
+$V_n=\{y:\neg(V_{n-1}\D y)\}\supseteq L_{N-n+1}$ for $n\ge1$. The equivalence with Mac Lane set theory is well known
+\cite{mathias}.
+\end{proof}
+
+\section{Strength and remarks}\label{sec:remarks}
+
+\begin{corollary}\label{cor:interp}
+If $\ZF$ is consistent, then $\DST$ does not interpret $\ZF$.
+\end{corollary}
+
+\begin{proof}
+Suppose $\DST$ interprets $\ZF$. By Theorem~\ref{thm:main} and compactness of
+proofs, there is a finite set $F$ of theorems of $\ZF$ that proves $\Con(\DST)$; we
+may enlarge $F$ so that it also includes enough arithmetic for what follows. The
+given interpretation restricts to an interpretation of $F$ in $\DST$. Because $F$
+is finite, this is witnessed by finitely many $\DST$-proofs, and $F$ can verify it. So
+$F\vdash\Con(\DST)\to\Con(F)$, and therefore $F\vdash\Con(F)$. By G\"odel's second
+incompleteness theorem $F$ is inconsistent, and hence so is $\ZF$.
+\end{proof}
+
+\begin{remark}[A stronger induction schema]
+The model also satisfies the variant of Axiom IV in which the hypothesis
+$\varphi(x,\vec p)$ is weakened to $\forall y\,(y\in x\to\varphi(y,\vec p))$. The proof
+is the same, starting the induction at $x_1$.
+\end{remark}
+
+\begin{remark}[Why $M$ is nonstandard]
+Nonstandardness is used twice. Since $K$ is nonstandard, fibres are externally
+infinite although internally finite, as the proof of Lemma~\ref{lem:assign}
+requires. Since $N$ is nonstandard, there is no last level containing pure
+elements. If there were pure elements at level $N$, an internal set meeting
+$P_N$ would need a representative at level $N+1$, which does not exist.
+\end{remark}
+
+\begin{remark}[Why pure elements are needed]
+Some set must have empty extension, and it lies on no cycle. A set having it as a
+member on its highest occupied level cannot be represented by a cyclic element of
+that level under our scheme, so it is given a representative one level up. This
+propagates through all standard levels and stops at the cut.
+\end{remark}
+
+\begin{remark}[Questions]
+We have given only an upper bound for the strength of $\DST$ itself. It would be
+interesting to determine its exact consistency strength, how much arithmetic it
+interprets, and whether Axiom IV is independent of Axioms I--III. We do not know whether
+$\DST$ proves the $\ZF$ axiom of Infinity, nor whether $\DST$ is consistent with the
+existence of a least inductive set.
+\end{remark}
+
+\section{Formal verification}\label{sec:lean}
+
+The main results have been checked in Lean~4 with the Mathlib library \cite{mathlib}. The axioms of
+$\DST$ are given there as first-order sentences, and the following are proved, using no
+axioms beyond Lean's standard ones:
+\begin{enumerate}
+\item $\DST$ has a model (Theorem~\ref{thm:model}, for the construction described below);
+\item $E$ has no cycles and self-membership is not definable from $=$ and $E$
+  (Proposition~\ref{prop:basic});
+\item Lemmas~\ref{lem:Vi} and~\ref{lem:key} on the sequence $V_i$;
+\item $\DST$ is consistent with the $\ZF$ axiom of Infinity together with the nonexistence
+  of a least inductive set (Proposition~\ref{prop:inf});
+\item $\DST+\mathsf{Inf}_E$ and $\DST+\neg\mathsf{Inf}_E$ both have models
+  (Theorem~\ref{thm:indep});
+\item the interpretation of simple type theory in every model of $\DST$
+  (Proposition~\ref{prop:tst}, for $n\ge1$);
+\item Theorems~\ref{thm:z4} and~\ref{thm:tst}, in the form stated below.
+\end{enumerate}
+
+Lean proves that all the theories in Theorems~\ref{thm:z4} and~\ref{thm:tst} are consistent, so
+an equivalence between bare consistency statements would say nothing there. What is
+proved instead concerns every sentence $\sigma$ of type theory and an explicit translation
+$\sigma^{*}$ into the language of $\DST$, which asserts that some good parameters exist for which the
+interpretation satisfies $\sigma$: \emph{$\sigma$ is consistent with $\mathsf Z_4$ if and only if
+$\sigma^{*}$ is consistent with $\DST+\mathsf{Inf}_E$.} The same is shown with $n\ge3$ types above the
+numbers in place of three, and, using the translations for all $n$ together, for type theory with
+Infinity and $\DST+\mathsf{Inf}_E^\infty$. Consistency means here the existence of a model, and models of
+type theory may have arbitrary higher types subject to comprehension. Arithmetic is formulated with zero and
+successor; the definability of addition and multiplication is proved separately. The
+equivalence of type theory with Mac Lane set theory was not formalized.
+
+The formal proof differs from the text in three ways. The background structure is a
+countable elementary substructure of an ultraproduct of hierarchies of finite length,
+considered in a language for $E_0$, the ordering of levels, and one distinguished element of
+each fibre; internal sets are the subsets definable with parameters. And
+Lemma~\ref{lem:assign} is proved without stages: after enumerating $C_i$ by natural numbers,
+one maps, separately in each fibre, the sets $B\not\ni h$ injectively to elements with a larger number than
+some chosen element of $B$, leaving infinitely many elements for the sets $B\ni h$. Paths to $h$
+then exist by induction on the number. Finally, the upper bounds in Theorems~\ref{thm:z4}
+and~\ref{thm:tst} do not start from a nonstandard model of arithmetic. Over an arbitrary model
+one builds, for each standard $r$, a hierarchy with $r$ finite levels followed by $n+1$ levels
+labelled by the numbers of the model, and then takes an ultraproduct over $r$.
+
+Lean's logic is stronger than $\ZF$, so the formalization verifies that the models exist but not that
+$\ZF$ suffices to prove it. Corollary~\ref{cor:interp}, which depends on this and on G\"odel's second
+incompleteness theorem, has not been formalized.
+
+\section*{Acknowledgement}
+The axioms of $\DST$ are due to the author. The model construction was developed
+with the assistance of AI systems: a first version, over a nonstandard model of
+$\ZF$, in conversation with ChatGPT, and the present version, over a nonstandard
+extension of $V_\omega$, with Claude, which also drafted this text and wrote the
+Lean formalization.
+
+\begin{thebibliography}{9}
+\bibitem{kaye} R.~Kaye, \emph{Models of Peano Arithmetic}, Oxford Logic Guides 15,
+Oxford University Press, 1991.
+\bibitem{kayewong} R.~Kaye and T.~L.~Wong, On interpretations of arithmetic and set
+theory, \emph{Notre Dame Journal of Formal Logic} \textbf{48} (2007), 497--510.
+\bibitem{mathlib} The mathlib Community, The Lean mathematical library, in
+\emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and
+Proofs (CPP 2020)}, 367--381.
+\bibitem{mathias} A.~R.~D.~Mathias, The strength of Mac Lane set theory,
+\emph{Annals of Pure and Applied Logic} \textbf{110} (2001), 107--234.
+\bibitem{quine} W.~V.~Quine, New foundations for mathematical logic,
+\emph{American Mathematical Monthly} \textbf{44} (1937), 70--80.
+\end{thebibliography}
+
+\end{document}
