@@ -1,0 +1,43 @@
+name: Lean
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Lean, fetch the Mathlib cache and build
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          build: true
+          test: false
+          lint: false
+
+      - name: Check that only the standard axioms are used
+        working-directory: lean
+        run: |
+          lake env lean DST.lean | tee axioms.txt
+          test "$(grep -c 'axioms' axioms.txt)" -eq "$(grep -c '^#print axioms' DST.lean)"
+          if grep 'depends on axioms' axioms.txt | grep -v '\[propext, Classical.choice, Quot.sound\]'; then
+            echo "Unexpected axioms"; exit 1
+          fi
+
+      - name: Replay every module in the kernel
+        working-directory: lean
+        run: |
+          for f in DST/*.lean; do
+            m="DST.$(basename "$f" .lean)"
+            echo "$m"
+            lake env leanchecker "$m"
+          done
