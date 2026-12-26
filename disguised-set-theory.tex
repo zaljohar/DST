@@ -151,7 +151,11 @@ $u\in v$ and $v\in V$, then $u\in V$, so $V$ is transitive. Every member of
 $x$ belongs to $V$, so $x\subseteq V$.
 \end{proof}
 
-This makes descendancy meaningful: if no transitive set included $x$, then
+Axiom III is due to M.~Randall Holmes, who added an induction schema of this kind
+to the theory in a note of 2011 \cite{holmes}. His version differs slightly in its hypothesis;
+see Remark~\ref{rem:holmes}.
+
+Theorem~\ref{thm:super} makes descendancy meaningful: if no transitive set included $x$, then
 everything would vacuously be a descendant of $x$.
 
 \begin{proposition}\label{prop:basic}
@@ -687,9 +691,10 @@ $F\vdash\Con(\DST)\to\Con(F)$, and therefore $F\vdash\Con(F)$. By G\"odel's seco
 incompleteness theorem $F$ is inconsistent, and hence so is $\ZF$.
 \end{proof}
 
-\begin{remark}[A stronger induction schema]
+\begin{remark}[A stronger induction schema]\label{rem:holmes}
 The model also satisfies the variant of Axiom III in which the hypothesis
-$\varphi(x,\vec p)$ is weakened to $\forall y\,(y\in x\to\varphi(y,\vec p))$. The proof
+$\varphi(x,\vec p)$ is weakened to $\forall y\,(y\in x\to\varphi(y,\vec p))$. This is the form in which
+Holmes \cite{holmes} stated the schema. The proof
 is the same, starting the induction at $x_1$.
 \end{remark}
 
@@ -765,13 +770,15 @@ $\ZF$ suffices to prove it. Corollary~\ref{cor:interp}, which depends on this an
 incompleteness theorem, has not been formalized.
 
 \section*{Acknowledgement}
-The axioms of $\DST$ are due to the author. The model construction was developed
+The theory $\DST$ is due to the author, except for the axiom schema of descendancy
+induction, which is due to M.~Randall Holmes \cite{holmes}. The model construction was developed
 with the assistance of AI systems: a first version, over a nonstandard model of
 $\ZF$, in conversation with ChatGPT, and the present version, over a nonstandard
 extension of $V_\omega$, with Claude, which also drafted this text and wrote the
 Lean formalization.
 
 \begin{thebibliography}{9}
+\bibitem{holmes} M.~R.~Holmes, Disguised Set Theory, unpublished note, 5 October 2011.
 \bibitem{kaye} R.~Kaye, \emph{Models of Peano Arithmetic}, Oxford Logic Guides 15,
 Oxford University Press, 1991.
 \bibitem{kayewong} R.~Kaye and T.~L.~Wong, On interpretations of arithmetic and set
