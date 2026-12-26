@@ -3,10 +3,11 @@ import Mathlib.Logic.Relation
 import Mathlib.Tactic
 
 /-!
-# Consequences of Axioms I-III
+# Consequences of Axioms I and II
 
 Acyclicity of `E`, the undefinability of self-membership, and the sequence `V₀, V₁, …` with
-the disguised representation lemma. These hold in every model of DST.
+the disguised representation lemma; also that there is a universal set, so that every set is
+included in a transitive set. These hold in every model of DST.
 -/
 
 open FirstOrder FirstOrder.Language
@@ -45,7 +46,7 @@ def Comp (m : X → X → Prop) : Prop := ∀ S, EDef m S → ∃ x, ∀ y, m y 
 
 theorem comp_of_models (h : letI := strOf m; X ⊨ DST) : Comp m := by
   rintro S ⟨k, φ, p, hS⟩
-  obtain ⟨x, hx⟩ := ((models_DST_iff m).1 h).2.2.1 k φ p
+  obtain ⟨x, hx⟩ := ((models_DST_iff m).1 h).2.1 k φ p
   exact ⟨x, fun y => (hx y).trans (hS y).symm⟩
 
 theorem EDef.compl {S : Set X} (h : EDef m S) : EDef m Sᶜ := by
@@ -68,6 +69,13 @@ theorem EDef.insert {S : Set X} (h : EDef m S) (a : X) : EDef m {y | y ∈ S ∨
 
 theorem edef_univ : EDef m Set.univ :=
   ⟨0, ⊤, Fin.elim0, fun y => by letI := strOf (Dis m); simp [Sat]⟩
+
+/-- Every set is included in a transitive set, namely in the universal set. This is a theorem and
+need not be assumed as an axiom. -/
+theorem exists_transitive_superset (hC : Comp m) (x : X) :
+    ∃ t, Tran m t ∧ ∀ z, m z x → m z t := by
+  obtain ⟨v, hv⟩ := hC _ edef_univ
+  exact ⟨v, fun u _ _ _ => (hv u).2 trivial, fun z _ => (hv z).2 trivial⟩
 
 theorem edef_dis (a : X) : EDef m {y | Dis m y a} := by
   refine ⟨1, memF (.inr ()) (.inl 0), fun _ => a, fun y => ?_⟩

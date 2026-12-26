@@ -7,7 +7,8 @@ Lean and Mathlib v4.33.0. Build with:
 
 | Paper | Lean |
 |---|---|
-| Axioms I-IV, as first-order sentences | `DST.DST` (`Axioms.lean`), unfolded by `models_DST_iff` |
+| Axioms I-III, as first-order sentences | `DST.DST` (`Axioms.lean`), unfolded by `models_DST_iff` |
+| Every set is included in a transitive set (a theorem, not an axiom) | `exists_transitive_superset` (`Internal.lean`) |
 | Assignment lemma | `assignment` (`Assign.lean`) |
 | Representation, descendancy, `E = E₀` | `Hier.rep_ex`, `Hier.rep_inj`, `Hier.desc_iff`, `Hier.dis_iff` (`Model.lean`) |
 | DST has a model | `DST_isSatisfiable` (`Hierarchy.lean`) |

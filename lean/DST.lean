@@ -21,6 +21,7 @@ import DST.Strength
 #print axioms DST.infinity_without_omega
 #print axioms DST.infE_independent
 #print axioms DST.dis_acyclic
+#print axioms DST.exists_transitive_superset
 #print axioms DST.not_edef_self
 #print axioms DST.IsVSeq.representation
 #print axioms DST.type_theory

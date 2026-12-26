@@ -627,12 +627,9 @@ theorem Hier.models [Countable X] (H : Hier X) :
     ∃ m : X → X → Prop, (letI := strOf m; X ⊨ DST) ∧ Dis m = E0 ∧
       (∃ w, Inductive m w) ∧ ¬ ∃ w, Inductive m w ∧ ∀ w', Inductive m w' → ∀ z, m z w → m z w' := by
   obtain ⟨β, G⟩ := H.exists_good
-  refine ⟨ins β, (models_DST_iff _).2 ⟨?_, ?_, ?_, ?_⟩, ?_, H.exists_inductive G,
+  refine ⟨ins β, (models_DST_iff _).2 ⟨?_, ?_, ?_⟩, ?_, H.exists_inductive G,
     H.no_least_inductive G⟩
   · exact fun x y h => H.rep_inj G h
-  · intro x
-    obtain ⟨t, h1, h2, -⟩ := H.exists_closure G x
-    exact ⟨t, h1, h2⟩
   · intro k φ p
     have hE : Dis (ins β) = E0 := by funext y x; exact propext (H.dis_iff G y x)
     rw [hE]

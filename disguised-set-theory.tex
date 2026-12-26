@@ -30,7 +30,7 @@
 
 \title{Disguised Set Theory}
 \author{Zuhair Al-Johar}
-\date{25 December 2026}
+\date{26 December 2026}
 
 \begin{document}
 
@@ -39,8 +39,8 @@ Disguised Set Theory ($\DST$) is a theory in the first-order language of
 set theory. Its comprehension schema is unrestricted, except that the
 defining formula may refer to membership only through a derived relation
 $E$, which holds between $y$ and $x$ when $y\in x$ and $x$ is not a
-descendant of $y$. The remaining axioms are Extensionality, the existence of
-transitive supersets, and an induction schema for descendancy. We prove in
+descendant of $y$. The remaining axioms are Extensionality and an
+induction schema for descendancy. We prove in
 $\ZF$ that $\DST$ is consistent. The model is built inside a countable
 nonstandard elementary extension of the hereditarily finite sets. Its
 universe is a set that the extension regards as finite, and membership is
@@ -125,14 +125,12 @@ $\DST$ has the following axioms.
 \begin{enumerate}
 \item[\textbf{I.}] \emph{Extensionality.}
   $\forall x\,\forall y\,\bigl(\forall z\,(z\in x\leftrightarrow z\in y)\to x=y\bigr)$.
-\item[\textbf{II.}] \emph{Transitive covering.}
-  $\forall x\,\exists t\,\bigl(\Trans(t)\wedge x\subseteq t\bigr)$.
-\item[\textbf{III.}] \emph{Disguised comprehension.} For each formula
+\item[\textbf{II.}] \emph{Disguised comprehension.} For each formula
   $\varphi(y,\vec p)$ built from $=$ and $E$ only, in which $x$ does not occur,
   \[
     \forall\vec p\,\exists x\,\forall y\,\bigl(y\in x\leftrightarrow\varphi(y,\vec p)\bigr).
   \]
-\item[\textbf{IV.}] \emph{Descendancy induction.} For each formula
+\item[\textbf{III.}] \emph{Descendancy induction.} For each formula
   $\varphi(v,\vec p)$ of the full language,
   \[
     \forall\vec p\,\forall x\,\Bigl[\varphi(x,\vec p)\wedge
@@ -142,11 +140,22 @@ $\DST$ has the following axioms.
 \end{enumerate}
 \end{definition}
 
-Axiom II makes descendancy meaningful: if no transitive set included $x$, then
+\begin{theorem}\label{thm:super}
+Every set is included in a transitive set:
+$\forall x\,\exists t\,\bigl(\Trans(t)\wedge x\subseteq t\bigr)$.
+\end{theorem}
+
+\begin{proof}
+Axiom II for the formula $y=y$ gives a set $V$ with $y\in V$ for all $y$. If
+$u\in v$ and $v\in V$, then $u\in V$, so $V$ is transitive. Every member of
+$x$ belongs to $V$, so $x\subseteq V$.
+\end{proof}
+
+This makes descendancy meaningful: if no transitive set included $x$, then
 everything would vacuously be a descendant of $x$.
 
 \begin{proposition}\label{prop:basic}
-Axioms I--III prove the following.
+Axioms I and II prove the following.
 \begin{enumerate}
 \item If $y\in x$ then $y\D x$; and if $x\D y$ and $y\D z$ then $x\D z$.
 \item $E$ has no finite cycles. In particular $\neg(y\E y)$ for all $y$.
@@ -445,9 +454,6 @@ $(X,\ins)\models\DST$.
 \begin{proof}
 \emph{Extensionality} is the injectivity in Lemma~\ref{lem:rep}.
 
-\emph{Transitive covering.} The element $t_x$ from the proof of Lemma~\ref{lem:D}
-is transitive and includes $x$.
-
 \emph{Disguised comprehension.} Let $\varphi(y,\vec p)$ be built from $=$ and $E$,
 and let $\vec p\in X$. By Lemma~\ref{lem:E}, the set it defines in $(X,\ins)$ is
 \[
@@ -469,7 +475,7 @@ theory with a model is consistent. This proves Theorem~\ref{thm:main}.
 
 \section{The type structure inside \texorpdfstring{$\DST$}{DST}}\label{sec:types}
 
-We work in Axioms I--III. Let $V_0=V$, the set of all sets, and for each standard
+We work in Axioms I and II. Let $V_0=V$, the set of all sets, and for each standard
 $i$ let
 \[
   V_{i+1}=\{y: y\E V_i\}.
@@ -682,7 +688,7 @@ incompleteness theorem $F$ is inconsistent, and hence so is $\ZF$.
 \end{proof}
 
 \begin{remark}[A stronger induction schema]
-The model also satisfies the variant of Axiom IV in which the hypothesis
+The model also satisfies the variant of Axiom III in which the hypothesis
 $\varphi(x,\vec p)$ is weakened to $\forall y\,(y\in x\to\varphi(y,\vec p))$. The proof
 is the same, starting the induction at $x_1$.
 \end{remark}
@@ -705,7 +711,7 @@ propagates through all standard levels and stops at the cut.
 \begin{remark}[Questions]
 We have given only an upper bound for the strength of $\DST$ itself. It would be
 interesting to determine its exact consistency strength, how much arithmetic it
-interprets, and whether Axiom IV is independent of Axioms I--III. We do not know whether
+interprets, and whether Axiom III is independent of Axioms I and II. We do not know whether
 $\DST$ proves the $\ZF$ axiom of Infinity, nor whether $\DST$ is consistent with the
 existence of a least inductive set.
 \end{remark}
@@ -717,6 +723,7 @@ $\DST$ are given there as first-order sentences, and the following are proved, u
 axioms beyond Lean's standard ones:
 \begin{enumerate}
 \item $\DST$ has a model (Theorem~\ref{thm:model}, for the construction described below);
+\item every set is included in a transitive set (Theorem~\ref{thm:super});
 \item $E$ has no cycles and self-membership is not definable from $=$ and $E$
   (Proposition~\ref{prop:basic});
 \item Lemmas~\ref{lem:Vi} and~\ref{lem:key} on the sequence $V_i$;

@@ -78,17 +78,13 @@ noncomputable def disguise {α : Type} : ∀ {n : ℕ}, Lset.BoundedFormula α n
   | _, .imp φ ψ => .imp (disguise φ) (disguise ψ)
   | _, .all φ => .all (disguise φ)
 
-/-- Axiom I. -/
+/-- Axiom I, Extensionality. -/
 noncomputable def extA : Lset.Sentence :=
   Formula.iAlls (Fin 2)
     ((Formula.iAlls Unit (memF (.inr ()) (.inl (.inr 0)) ⇔ memF (.inr ()) (.inl (.inr 1))))
       ⟹ Term.equal (Term.var (.inr 0)) (Term.var (.inr 1)))
 
-/-- Axiom II. -/
-noncomputable def covA : Lset.Sentence :=
-  Formula.iAlls Unit (Formula.iExs Unit (tranF (.inr ()) ⊓ subF (.inl (.inr ())) (.inr ())))
-
-/-- Axiom III for the disguised form of `φ(p₀,…,p_{k-1}, y)`:
+/-- Axiom II, Comprehension, for the disguised form of `φ(p₀,…,p_{k-1}, y)`:
 `∀ p, ∃ x, ∀ y, y ∈ x ↔ φᴱ(p, y)`. The variable `x` does not occur in `φ`. -/
 noncomputable def comprA {k : ℕ} (φ : Lset.Formula (Fin k ⊕ Unit)) : Lset.Sentence :=
   Formula.iAlls (Fin k) (Formula.iExs Unit (Formula.iAlls Unit
@@ -96,7 +92,7 @@ noncomputable def comprA {k : ℕ} (φ : Lset.Formula (Fin k ⊕ Unit)) : Lset.S
       Formula.relabel (Sum.elim (fun i => .inl (.inl (.inr i))) (fun _ => .inr ()))
         (disguise φ : Lset.Formula (Fin k ⊕ Unit)))))
 
-/-- Axiom IV for an arbitrary formula `φ(p₀,…,p_{k-1}, v)`. -/
+/-- Axiom III, Induction, for an arbitrary formula `φ(p₀,…,p_{k-1}, v)`. -/
 noncomputable def indA {k : ℕ} (φ : Lset.Formula (Fin k ⊕ Unit)) : Lset.Sentence :=
   Formula.iAlls (Fin k) (Formula.iAlls Unit (
     (Formula.relabel (Sum.elim (fun i => .inl (.inr i)) (fun _ => .inr ())) φ
@@ -109,7 +105,7 @@ noncomputable def indA {k : ℕ} (φ : Lset.Formula (Fin k ⊕ Unit)) : Lset.Sen
 
 /-- Disguised Set Theory. -/
 def DST : Lset.Theory :=
-  {extA, covA}
+  {extA}
     ∪ {σ | ∃ (k : ℕ) (φ : Lset.Formula (Fin k ⊕ Unit)), σ = comprA φ}
     ∪ {σ | ∃ (k : ℕ) (φ : Lset.Formula (Fin k ⊕ Unit)), σ = indA φ}
 
@@ -197,7 +193,6 @@ theorem realize_disguise {α : Type} {n : ℕ} (φ : Lset.BoundedFormula α n) (
 theorem models_DST_iff :
     (letI := strOf m; X ⊨ DST) ↔
       (∀ x y, (∀ z, m z x ↔ m z y) → x = y) ∧
-      (∀ x, ∃ t, Tran m t ∧ ∀ z, m z x → m z t) ∧
       (∀ (k : ℕ) (φ : Lset.Formula (Fin k ⊕ Unit)) (p : Fin k → X),
         ∃ x, ∀ y, m y x ↔ Sat (Dis m) φ (Sum.elim p fun _ => y)) ∧
       (∀ (k : ℕ) (φ : Lset.Formula (Fin k ⊕ Unit)) (p : Fin k → X) (x : X),
@@ -211,11 +206,6 @@ theorem models_DST_iff :
       Sum.elim_inl, Sum.elim_inr]
     exact ⟨fun h x y hz => by simpa using h ![x, y] fun i => by simpa using hz (i ()),
       fun h i hz => h _ _ fun z => hz fun _ => z⟩
-  have hcov : (X ⊨ covA) ↔ ∀ x, ∃ t, Tran m t ∧ ∀ z, m z x → m z t := by
-    simp only [covA, Sentence.Realize, Formula.realize_iAlls, Formula.realize_iExs,
-      Formula.realize_inf, realize_tranF, realize_subF, Sum.elim_inl, Sum.elim_inr]
-    exact ⟨fun h x => let ⟨t, ht⟩ := h fun _ => x; ⟨t (), ht⟩,
-      fun h i => let ⟨t, ht⟩ := h (i ()); ⟨fun _ => t, ht⟩⟩
   have hcompr : ∀ (k : ℕ) (φ : Lset.Formula (Fin k ⊕ Unit)), (X ⊨ comprA φ) ↔
       ∀ p : Fin k → X, ∃ x, ∀ y, m y x ↔ Sat (Dis m) φ (Sum.elim p fun _ => y) := by
     intro k φ
@@ -262,15 +252,13 @@ theorem models_DST_iff :
   rw [Theory.model_iff]
   constructor
   · intro h
-    refine ⟨hext.1 (h _ ?_), hcov.1 (h _ ?_), fun k φ => (hcompr k φ).1 (h _ ?_),
+    refine ⟨hext.1 (h _ ?_), fun k φ => (hcompr k φ).1 (h _ ?_),
       fun k φ => (hind k φ).1 (h _ ?_)⟩
-    · exact .inl (.inl (.inl rfl))
-    · exact .inl (.inl (.inr rfl))
+    · exact .inl (.inl rfl)
     · exact .inl (.inr ⟨k, φ, rfl⟩)
     · exact .inr ⟨k, φ, rfl⟩
-  · rintro ⟨h1, h2, h3, h4⟩ σ (((rfl | rfl) | ⟨k, φ, rfl⟩) | ⟨k, φ, rfl⟩)
+  · rintro ⟨h1, h3, h4⟩ σ ((rfl | ⟨k, φ, rfl⟩) | ⟨k, φ, rfl⟩)
     · exact hext.2 h1
-    · exact hcov.2 h2
     · exact (hcompr k φ).2 (h3 k φ)
     · exact (hind k φ).2 (h4 k φ)
 

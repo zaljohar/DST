@@ -29,7 +29,8 @@ jobs:
         run: |
           lake env lean DST.lean | tee axioms.txt
           test "$(grep -c 'axioms' axioms.txt)" -eq "$(grep -c '^#print axioms' DST.lean)"
-          if grep 'depends on axioms' axioms.txt | grep -v '\[propext, Classical.choice, Quot.sound\]'; then
+          ok='(propext|Classical\.choice|Quot\.sound)'
+          if grep 'depends on axioms' axioms.txt | grep -vE "\[$ok(, $ok)*\]"; then
             echo "Unexpected axioms"; exit 1
           fi
 
