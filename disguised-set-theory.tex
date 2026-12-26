@@ -159,7 +159,7 @@ Theorem~\ref{thm:super} makes descendancy meaningful: if no transitive set inclu
 everything would vacuously be a descendant of $x$.
 
 \begin{proposition}\label{prop:basic}
-Axioms I and II prove the following.
+Axioms I and II prove the following. Parts (2) and (3) appear in Holmes's note \cite{holmes}.
 \begin{enumerate}
 \item If $y\in x$ then $y\D x$; and if $x\D y$ and $y\D z$ then $x\D z$.
 \item $E$ has no finite cycles. In particular $\neg(y\E y)$ for all $y$.
@@ -486,7 +486,9 @@ $i$ let
 \]
 Each $V_{i}$ is given by comprehension. Disguised comprehension controls only the
 true members of the set it produces. The next lemma says that disguised members can
-also be controlled, at the cost of one step in the sequence $V_i$.
+also be controlled, at the cost of one step in the sequence $V_i$. The sequence, the
+main facts about it in Lemma~\ref{lem:Vi}, and the device of adding $V_i$ to a set, on which
+Lemma~\ref{lem:key} rests, appear in Holmes's note \cite{holmes}.
 
 \begin{lemma}\label{lem:Vi}
 For each standard $i$: $V_i$ is transitive, $V_i\in V_i$, and
@@ -771,7 +773,9 @@ incompleteness theorem, has not been formalized.
 
 \section*{Acknowledgement}
 The theory $\DST$ is due to the author, except for the axiom schema of descendancy
-induction, which is due to M.~Randall Holmes \cite{holmes}. The model construction was developed
+induction, which is due to M.~Randall Holmes \cite{holmes}. Holmes's note also contains
+the acyclicity of $E$, the sequence $V_i$, and the representation device of
+Section~\ref{sec:types}. The model construction was developed
 with the assistance of AI systems: a first version, over a nonstandard model of
 $\ZF$, in conversation with ChatGPT, and the present version, over a nonstandard
 extension of $V_\omega$, with Claude, which also drafted this text and wrote the
